@@ -2,7 +2,64 @@
 
 Transfer learning for FastSurferVINN whole-brain segmentation of pediatric T1-weighted MRI, with downstream corpus callosum segmentation and morphometry evaluation using a fixed FastSurfer-CC pipeline.
 
-Current stage: establishing agreement on the study design. Implementation and training have not started.
+Current stage: data manifest preparation and technical validation. Training and inference integration are pending.
+
+## Prepare a manifest
+
+Run from the FastSurfer checkout root using its Python environment with NumPy and NiBabel installed:
+
+```bash
+python -m PedVINN.prepare_data \
+  --data-root /data/PedVINN \
+  --exclusions /reports/excluded-scans.csv \
+  --output-dir /reports/pedvinn-manifest-run01 \
+  --expect training=409 validation=99 test=45
+```
+
+The data root contains `raw/` and `freesurfer/`. Default source manifests are
+`raw/ds000228_split/participant_manifest.csv`,
+`raw/ds003604-1.0.7_split/participant_manifest.csv`, and
+`raw/calgary/selected_manifest.csv`. Required columns are `participant`, `split`, and `image`.
+Calgary uses its explicit `copied_image` path when supplied, preserving its renamed local layout.
+Historical path prefixes are rebased onto the data root; no scan is selected by directory traversal.
+Only the preselected first reference is used, and later visits never replace excluded references.
+
+Raw images follow `<source-folder>/<split>/sub-<id>/[session/]anat/<image>.nii[.gz]`.
+FreeSurfer inputs follow `freesurfer/<dataset>/<split>/<scan-id>/mri/` and comprise
+`orig.mgz`, `aparc.DKTatlas+aseg.mgz`, and `aseg.auto_noCCseg.mgz`.
+The scan ID joins the participant, optional session directories, and image stem with underscores.
+Dataset names are `ds000228`, `ds003604`, and `calgary`; Calgary's held-out directory is
+`calgary_independent`, normalized to the manifest split `test`.
+
+The fixed exclusion CSV requires `dataset`, `split`, `participant`, `fs_scan`, and
+`exclusion_reason`. Each row must match its selected reference exactly. If present,
+`include_in_analysis` must be `false`; a header-only CSV explicitly represents no exclusions.
+Keep source manifests, exclusions, and generated participant reports outside Git.
+
+The command checks required files, 3D headers, matching shapes and affines, integer label
+types, and 1 mm conformed image spacing. It checks for byte-identical `orig.mgz` files by
+default; `--skip-image-hash` disables this check. Byte hashes cannot identify differently
+encoded duplicates or establish participant identity across datasets. These checks do not
+replace anatomical review or full-volume voxel/integrity QC.
+
+Use a new output directory outside both the repository and source data. Outputs are:
+
+- `validation.csv`: every selected reference, including fixed exclusions and validation failures.
+- `manifest.csv`: valid included references only, published when all checks and requested counts pass.
+- `summary.json`: aggregate counts, errors, input paths, and source CSV SHA-256 hashes.
+
+Exit status is zero on success and one on validation or input errors. Unexpected invalid
+references are reported without silently excluding them. Structural input errors stop before
+report generation. Existing output directories are never overwritten.
+Counts are explicit assertions rather than hardcoded cohort selection rules.
+For a subset of datasets, repeat `--manifest DATASET=/path/to/source.csv`; when supplied,
+only those sources are used, and the exclusion list must contain only matching references.
+
+The CLI remains thin; selection and validation live in `data_loader/`, following the existing
+FastSurferCNN/HypVINN separation of responsibilities. It reuses FastSurfer's logging utility.
+This stage does not generate HDF5 files or run model evaluation on the held-out set.
+
+Run synthetic-data checks with `python -m pytest PedVINN/tests -o addopts=`.
 
 ## Research scope
 
@@ -22,4 +79,4 @@ Wait for explicit user approval of the pull request before starting the next mod
 All documentation within `PedVINN/` must be written in English. Local documents that are not uploaded may be written in Traditional Chinese.
 
 Local study summaries, pending decisions, and work steps are recorded in the parent directory's `.agent-work/` folder, which is ignored by FastSurfer's `.gitignore`.
-Research data, participant information, model weights, and large outputs should remain outside version control. Their storage locations have yet to be decided.
+Research data, participant information, model weights, and large outputs remain outside the repository.
