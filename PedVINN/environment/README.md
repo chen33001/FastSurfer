@@ -1,8 +1,9 @@
 # AWS target and runtime checks
 
-This environment supports manifest preparation and synthetic VINN/checkpoint checks.
-It is not yet the complete preprocessing or training environment. Those stages will
-add and lock their required upstream dependencies when implemented.
+The base environment supports manifest preparation and synthetic VINN/checkpoint checks.
+The additional preprocessing lock supports the official label utilities and HDF5 generation;
+see [preprocessing instructions](../PREPROCESSING.md). The complete training environment
+will add and lock its remaining dependencies when the training stage is implemented.
 
 ## Fixed target
 
@@ -51,6 +52,11 @@ The NVIDIA driver comes from the selected AMI, not the Python lock. A separately
 installed Python environment uses the CUDA libraries supplied by its Torch dependencies.
 Do not install the root `requirements.txt` into this minimal environment: it represents
 a larger pipeline with a different backend selection and may change the locked packages.
+
+For development preprocessing, sync `requirements-preprocessing-linux-cu130.lock`
+instead of `requirements-linux-cu130.lock`. It includes the base requirements plus
+HDF5, Pandas, SciPy, scikit-image, and the process-memory monitor. It is also resolved
+for the target platform, with Linux execution still pending.
 
 ## Verify the three planes
 
