@@ -748,6 +748,9 @@ def main(args: argparse.Namespace) -> Literal[0] | str:
         if legacy_freesurfer and not measure_only and pvfile is None:
             return ("No files are defined via -pv/--pvfile or -norm/--normfile: "
                     "This is only supported for header only in legacy mode.")
+        if pvfile is None:
+            # without a partial volume image, count the voxels of mri/aseg.mgz, like mri_brainvol_stats
+            manager_kwargs["legacy_freesurfer"] = True
         if measurefile:
             manager_kwargs["measurefile"] = measurefile
     except ValueError as e:
@@ -843,6 +846,8 @@ def main(args: argparse.Namespace) -> Literal[0] | str:
             "normfile": normfile,
             "lut": lut_file,
             "volume_precision": getattr(args, "volume_precision", "1"),
+            "norm_name": getattr(args, "norm_name", "norm"),
+            "norm_unit": getattr(args, "norm_unit", "MR"),
         }
     # ------
     # finished manager io here
