@@ -2,7 +2,15 @@
 
 Transfer learning for FastSurferVINN whole-brain segmentation of pediatric T1-weighted MRI, with downstream corpus callosum segmentation and morphometry evaluation using a fixed FastSurfer-CC pipeline.
 
-Current stage: data manifest preparation and technical validation. Training and inference integration are pending.
+Current stage: data manifest preparation, technical validation, and synthetic weight/runtime checks.
+Training and inference integration are pending.
+
+## Verify the environment and pretrained weights
+
+See [environment setup and runtime checks](environment/README.md) for the dated AWS
+DLAMI target, Linux dependency lock, and three-plane forward/backward/checkpoint checks.
+The command is `python -m PedVINN.check_environment`; weights and outputs stay external.
+AWS/H100 execution remains pending until the actual environment is connected and verified.
 
 ## Prepare a manifest
 

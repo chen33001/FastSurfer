@@ -1,0 +1,7 @@
+# Minimal environment for manifest preparation and VINN runtime checks.
+# Full preprocessing/training dependencies will be locked when those stages are implemented.
+torch==2.14.0
+numpy==2.6.0
+nibabel==5.5.0
+yacs==0.1.8
+pyyaml==6.0.5
