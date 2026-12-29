@@ -1,0 +1,7 @@
+# Same VINN runtime plus imports required by the reused official data utilities.
+-r requirements-sanity.in
+h5py==3.16.0
+pandas==3.0.6
+scipy==1.18.1
+scikit-image==0.26.0
+psutil==7.2.2
