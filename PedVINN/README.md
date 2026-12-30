@@ -3,7 +3,7 @@
 Transfer learning for FastSurferVINN whole-brain segmentation of pediatric T1-weighted MRI, with downstream corpus callosum segmentation and morphometry evaluation using a fixed FastSurfer-CC pipeline.
 
 Current stage: manifest preparation, traceable preprocessing, lazy data loading,
-participant sampling, and synthetic weight/runtime checks.
+participant sampling, complete-volume plane validation, and synthetic weight/runtime checks.
 Training and inference integration are pending.
 
 ## Verify the environment and pretrained weights
@@ -83,6 +83,13 @@ Preprocessing does not implement model selection, statistics, or a training loop
 See [data loading and sampling](DATA_LOADING.md) for the lazy HDF5 Dataset, participant-uniform
 training batch sampler, explicit completed-batch acknowledgement for resume, and exhaustive
 validation loader. Stochastic augmentation and Trainer integration remain pending.
+
+## Validate complete volumes and select a score
+
+See [complete-volume validation](VALIDATION.md) for plane-specific, reference-present
+foreground Dice, equal participant weighting, empty-reference false-positive volumes,
+and strict best-score comparison. The validation runner checks every expected source
+slice and excludes padding. Training-loop and fused-evaluation integration remain pending.
 
 ## Research scope
 
