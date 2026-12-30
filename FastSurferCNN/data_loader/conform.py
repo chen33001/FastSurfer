@@ -920,7 +920,9 @@ def getscale(
     binindex_ge_up_cutoff = np.flatnonzero(cum_hist >= upper_cutoff)
 
     if len(binindex_ge_up_cutoff) > 0:
-        upper_binedge_index = binindex_ge_up_cutoff[0] - 2
+        # the upper limit cannot fall below the lower limit, as in FreeSurfer's MRIchangeType, whose search stops at
+        # the first bin; this happens if all but a few outliers fall into the lowest bins
+        upper_binedge_index = max(binindex_ge_up_cutoff[0] - 2, lower_binedge_index)
     elif np.isclose(cum_hist[-1], 1.0, atol=1e-6) or num_nonzero_voxels < 10:
         # if we cannot find a cutoff, check, if we are running into numerical
         # issues such that cum_hist does not properly account for the full hist
@@ -1199,7 +1201,7 @@ def _translation_to_fix_center(
     in_voxcenter = (np.asarray(shape) - center_offset) / 2
     vox2vox4 = np.pad(vox2vox_o2i[:3, :3], ((0, 1), (0, 1)))
     out_voxcenter = (
-        _target_shape[io_orientation(vox2vox4.T)[:, 0].astype(np.int64)] - center_offset
+        _target_shape[io_orientation(vox2vox4)[:, 0].astype(np.int64)] - center_offset
     ) / 2
     #    voxO2ras @ voxO2voxI @ voxI_coord = voxO2ras @ voxO_coord
     # => voxO_coord = voxI2voxO @ voxI_coord = voxI2voxO_rot @ voxI_coord + voxI2voxO_trans

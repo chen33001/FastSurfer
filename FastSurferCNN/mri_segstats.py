@@ -37,6 +37,7 @@ These supported options do not behave like mri_segstats (FreeSurfer 8.1.0):
 
 # IMPORTS
 import argparse
+import shlex
 import sys
 from collections.abc import Iterable, Sequence
 from itertools import chain, pairwise
@@ -49,6 +50,7 @@ from FastSurferCNN.segstats import (
     empty,
     main,
 )
+from FastSurferCNN.utils.parallel import set_num_threads
 
 _T = TypeVar("_T")
 
@@ -197,9 +199,9 @@ def make_arguments() -> argparse.ArgumentParser:
             measure_data = read_measure_file(cachefile)
 
             def update_key(measure: tuple[bool, str]) -> tuple[bool, str]:
-                is_imported, measure_string = measure
-                measure_key, _, _ = measure_string.partition("(")
-                return measure_key in measure_data.keys(), measure_string
+                _is_imported, measure_string = measure
+                # a measure with parameters, e.g. the file of --brainmask, is not in measure_data and gets computed
+                return measure_string in measure_data.keys(), measure_string
 
             # for each measure to be computed, replace it with the value in
             # brainvol.stats, if available
@@ -536,8 +538,15 @@ def make_arguments() -> argparse.ArgumentParser:
         "--in-intensity-units",
         type=str,
         dest="norm_unit",
-        default="",
+        default="unknown",
         help="unit of the intensity image"
+    )
+    parser.add_argument(
+        "--threads",
+        type=set_num_threads,
+        metavar="N",
+        dest="threads",
+        help="Number of threads to use (default: all available threads). This is not an option of mri_segstats.",
     )
     parser.add_argument(
         "--no_legacy",
@@ -559,16 +568,20 @@ def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def print_and_exit(args: object):
     """Print the commandline arguments of the segstats script to stdout and exit."""
-    print(" ".join(format_cmdline_args(args)))
+    if not empty(preproc := getattr(args, "pvfile_preproc", None)):
+        print(f"WARNING: segstats.py has no option for {', '.join(preproc)}, the printed command does not include it.",
+              file=sys.stderr)
+    print(shlex.join(format_cmdline_args(args)))
     sys.exit(0)
 
 
 def format_cmdline_args(args: object) -> list[str]:
     """Format the commandline arguments of the segstats script."""
     arglist = ["python", str(Path(__file__).parent / "segstats.py")]
-    # this entry has nargs="+" and should therefore be up top
-    if not empty(__ids := getattr(args, "ids", [])):
-        arglist.extend(["--id"] + list(map(str, __ids)))
+    # these entries take several values and should therefore be up top
+    for name in ("ids", "excludeid"):
+        if not empty(_ids := getattr(args, name, None)):
+            arglist.extend(["--" + name, *map(str, _ids)])
 
     def _append_storetrue(name: str, flag: str = ""):
         if flag == "":
@@ -576,13 +589,15 @@ def format_cmdline_args(args: object) -> list[str]:
         if getattr(args, name, False):
             arglist.append(flag)
 
-    def _extend_arg(name: str, flag: str = None):
+    def _extend_arg(name: str, flag: str = ""):
         if flag == "":
             flag = "--" + name
         if (value := getattr(args, name, None)) is not None:
             arglist.extend([flag, str(value)])
 
     _append_storetrue("legacy_freesurfer")
+    _append_storetrue("measure_only")
+    _append_storetrue("empty")
     _extend_arg("segfile")
     _extend_arg("normfile")
     _extend_arg("pvfile")
@@ -592,6 +607,9 @@ def format_cmdline_args(args: object) -> list[str]:
     _extend_arg("threads")
     _extend_arg("lut")
     _extend_arg("volume_precision")
+    _extend_arg("robust")
+    _extend_arg("norm_name")
+    _extend_arg("norm_unit")
 
     measures: list[tuple[bool, str]] = getattr(args, "measures", [])
     if not empty(measures):
@@ -600,7 +618,7 @@ def format_cmdline_args(args: object) -> list[str]:
         _flag = {True: "--import", False: "--compute"}
         blank_measure = (not measures[0][0], "")
         flag_measure_iter = ((_flag[i], m) for i, m in [blank_measure, *measures])
-        arglist.extend(chain(
+        arglist.extend(chain.from_iterable(
             (*((flag,) if flag != last_flag else ()), str(measure))
             for (last_flag, _), (flag, measure) in pairwise(flag_measure_iter)
         ))
