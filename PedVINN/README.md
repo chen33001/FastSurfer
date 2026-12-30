@@ -3,8 +3,8 @@
 Transfer learning for FastSurferVINN whole-brain segmentation of pediatric T1-weighted MRI, with downstream corpus callosum segmentation and morphometry evaluation using a fixed FastSurfer-CC pipeline.
 
 Current stage: manifest preparation, traceable preprocessing, lazy data loading,
-participant sampling, complete-volume plane validation, and synthetic weight/runtime checks.
-Training and inference integration are pending.
+participant sampling, complete-volume plane validation, resumable fine-tuning,
+and synthetic weight/runtime checks. AWS/H100 execution and inference fusion are pending.
 
 ## Verify the environment and pretrained weights
 
@@ -82,14 +82,23 @@ Preprocessing does not implement model selection, statistics, or a training loop
 
 See [data loading and sampling](DATA_LOADING.md) for the lazy HDF5 Dataset, participant-uniform
 training batch sampler, explicit completed-batch acknowledgement for resume, and exhaustive
-validation loader. Stochastic augmentation and Trainer integration remain pending.
+validation loader. The training runner integrates these components; stochastic
+augmentation remains pending.
 
 ## Validate complete volumes and select a score
 
 See [complete-volume validation](VALIDATION.md) for plane-specific, reference-present
 foreground Dice, equal participant weighting, empty-reference false-positive volumes,
 and strict best-score comparison. The validation runner checks every expected source
-slice and excludes padding. Training-loop and fused-evaluation integration remain pending.
+slice and excludes padding. The training runner uses this criterion for selection;
+fused-evaluation integration remains pending.
+
+## Fine-tune and resume
+
+See [training and recovery](TRAINING.md) for the thin `run_model.py` entry point,
+original model/loss/optimizer factories, explicit bounded pilot settings,
+complete-validation selection and coherent checkpoint recovery. All datasets,
+weights, checkpoints and per-participant reports remain outside Git.
 
 ## Research scope
 

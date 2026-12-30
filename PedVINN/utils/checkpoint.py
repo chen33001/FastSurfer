@@ -26,6 +26,11 @@ class TrainingState:
     best_score: float | None = None
     bad_epochs: int = 0
     sampler_state: dict = field(default_factory=dict)
+    elapsed_seconds: float = 0.0
+    validation_count: int = 0
+    last_validation_step: int = -1
+    best_checkpoint: str | None = None
+    best_checkpoint_sha256: str | None = None
 
 
 def initialize_pretrained(model: torch.nn.Module, path: Path, expected_sha256: str) -> TrainingState:
@@ -54,7 +59,7 @@ def save_resume(path, model, optimizer, scheduler, state: TrainingState, identit
         "identity": identity,
         "model_state": model.state_dict(),
         "optimizer_state": optimizer.state_dict(),
-        "scheduler_state": scheduler.state_dict(),
+        "scheduler_state": None if scheduler is None else scheduler.state_dict(),
         "optimizer_class": type(optimizer).__qualname__,
         "scheduler_class": type(scheduler).__qualname__,
         "training_state": asdict(state),
@@ -93,7 +98,8 @@ def load_resume(path, model, optimizer, scheduler, expected_identity: dict) -> T
     state = TrainingState(**checkpoint["training_state"])
     model.load_state_dict(checkpoint["model_state"], strict=True)
     optimizer.load_state_dict(checkpoint["optimizer_state"])
-    scheduler.load_state_dict(checkpoint["scheduler_state"])
+    if scheduler is not None:
+        scheduler.load_state_dict(checkpoint["scheduler_state"])
     random.setstate(rng["python"])
     np.random.set_state(rng["numpy"])
     torch.set_rng_state(rng["torch"])
